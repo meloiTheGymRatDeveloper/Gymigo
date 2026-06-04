@@ -2,7 +2,7 @@
 
 export const dynamic = 'force-dynamic'
 
-import { useEffect } from 'react'
+import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useForm, type Resolver } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -10,8 +10,7 @@ import { z } from 'zod'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import type { SupabaseClient } from '@supabase/supabase-js'
-import { useState } from 'react'
+import { createBrowserClient } from '@/lib/supabase'
 
 const FITNESS_LEVELS = ['beginner', 'intermediate', 'advanced'] as const
 
@@ -42,13 +41,8 @@ type ClientOnboardingValues = {
 
 export default function ClientOnboardingPage() {
   const router = useRouter()
-  const [supabase, setSupabase] = useState<SupabaseClient | null>(null)
-
-  useEffect(() => {
-    import('@/lib/supabase').then(({ createBrowserClient }) => {
-      setSupabase(createBrowserClient())
-    })
-  }, [])
+  const supabase = createBrowserClient()
+  const [serverError, setServerError] = useState<string | null>(null)
 
   const {
     register,
@@ -60,29 +54,36 @@ export default function ClientOnboardingPage() {
   })
 
   async function onSubmit(values: ClientOnboardingValues) {
-    if (!supabase) return
-    const {
-      data: { user },
-    } = await supabase.auth.getUser()
+    const { data: { user } } = await supabase.auth.getUser()
     if (!user) return
 
-    await supabase.from('client_profiles').insert({
+    const { error: insertError } = await supabase.from('client_profiles').insert({
       id: user.id,
-      date_of_birth: values.date_of_birth ?? null,
-      gender: values.gender ?? null,
+      date_of_birth: values.date_of_birth || null,
+      gender: values.gender || null,
       height_cm: values.height_cm || null,
       weight_kg: values.weight_kg || null,
       fitness_level: values.fitness_level,
-      gym_name: values.gym_name ?? null,
-      gym_location: values.gym_location ?? null,
       goals: [],
+      gym_name: values.gym_name || null,
+      gym_location: values.gym_location || null,
       training_schedule: [],
     })
 
-    await supabase
+    if (insertError) {
+      setServerError(insertError.message)
+      return
+    }
+
+    const { error: updateError } = await supabase
       .from('profiles')
       .update({ onboarding_complete: true })
       .eq('id', user.id)
+
+    if (updateError) {
+      setServerError(updateError.message)
+      return
+    }
 
     router.push('/client/dashboard')
   }
@@ -151,7 +152,9 @@ export default function ClientOnboardingPage() {
             <Input id="gym_location" placeholder="e.g. Taguig City" {...register('gym_location')} />
           </div>
 
-          <Button type="submit" className="w-full" disabled={isSubmitting || !supabase}>
+          {serverError && <p className="text-sm text-red-500">{serverError}</p>}
+
+          <Button type="submit" className="w-full" disabled={isSubmitting}>
             {isSubmitting ? 'Saving…' : 'Complete Setup'}
           </Button>
         </form>

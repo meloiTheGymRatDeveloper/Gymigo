@@ -50,9 +50,10 @@ export async function middleware(request: NextRequest) {
 
   // Onboarding incomplete — send to the role-specific onboarding page
   if (!onboarding_complete) {
-    if (!pathname.startsWith('/onboarding/')) {
+    const correctOnboarding = `/onboarding/${role}`
+    if (pathname !== correctOnboarding) {
       const url = request.nextUrl.clone()
-      url.pathname = `/onboarding/${role}`
+      url.pathname = correctOnboarding
       return NextResponse.redirect(url)
     }
     return response

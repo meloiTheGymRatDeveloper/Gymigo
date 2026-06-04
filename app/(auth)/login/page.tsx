@@ -2,7 +2,7 @@
 
 export const dynamic = 'force-dynamic'
 
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { useForm } from 'react-hook-form'
@@ -11,7 +11,7 @@ import { z } from 'zod'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import type { SupabaseClient } from '@supabase/supabase-js'
+import { createBrowserClient } from '@/lib/supabase'
 
 const loginSchema = z.object({
   email: z.string().email('Enter a valid email'),
@@ -23,13 +23,7 @@ type LoginValues = z.infer<typeof loginSchema>
 export default function LoginPage() {
   const router = useRouter()
   const [serverError, setServerError] = useState<string | null>(null)
-  const [supabase, setSupabase] = useState<SupabaseClient | null>(null)
-
-  useEffect(() => {
-    import('@/lib/supabase').then(({ createBrowserClient }) => {
-      setSupabase(createBrowserClient())
-    })
-  }, [])
+  const supabase = createBrowserClient()
 
   const {
     register,
@@ -38,7 +32,6 @@ export default function LoginPage() {
   } = useForm<LoginValues>({ resolver: zodResolver(loginSchema) })
 
   async function onSubmit(values: LoginValues) {
-    if (!supabase) return
     setServerError(null)
     const { error } = await supabase.auth.signInWithPassword(values)
     if (error) {
@@ -49,7 +42,6 @@ export default function LoginPage() {
   }
 
   async function signInWithFacebook() {
-    if (!supabase) return
     await supabase.auth.signInWithOAuth({
       provider: 'facebook',
       options: { redirectTo: `${window.location.origin}/auth/callback` },
@@ -83,7 +75,7 @@ export default function LoginPage() {
 
           {serverError && <p className="text-sm text-red-500">{serverError}</p>}
 
-          <Button type="submit" className="w-full" disabled={isSubmitting || !supabase}>
+          <Button type="submit" className="w-full" disabled={isSubmitting}>
             {isSubmitting ? 'Signing in…' : 'Sign in'}
           </Button>
         </form>
@@ -97,7 +89,7 @@ export default function LoginPage() {
           </div>
         </div>
 
-        <Button variant="outline" className="w-full" onClick={signInWithFacebook} disabled={!supabase}>
+        <Button variant="outline" className="w-full" onClick={signInWithFacebook}>
           Continue with Facebook
         </Button>
 

@@ -1,34 +1,16 @@
+import { createServerClient } from '@/lib/supabase-server'
 import { NextRequest, NextResponse } from 'next/server'
-import { createServerClient } from '@supabase/ssr'
-import { cookies } from 'next/headers'
 
 export async function GET(request: NextRequest) {
   const { searchParams, origin } = new URL(request.url)
   const code = searchParams.get('code')
-  const role = (searchParams.get('state') ?? 'client') as 'coach' | 'client'
+  const state = searchParams.get('state') as 'coach' | 'client' | null
 
   if (!code) {
     return NextResponse.redirect(new URL('/login?error=missing_code', origin))
   }
 
-  const cookieStore = cookies()
-  const supabase = createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    {
-      cookies: {
-        getAll() {
-          return cookieStore.getAll()
-        },
-        setAll(cookiesToSet) {
-          cookiesToSet.forEach(({ name, value, options }) =>
-            cookieStore.set(name, value, options)
-          )
-        },
-      },
-    }
-  )
-
+  const supabase = createServerClient()
   const { data, error } = await supabase.auth.exchangeCodeForSession(code)
 
   if (error || !data.user) {
@@ -45,18 +27,23 @@ export async function GET(request: NextRequest) {
     .single()
 
   if (!existingProfile) {
-    // First-time Facebook login — create the profile row
+    // Brand-new user — must have come via register page with a role in state
+    if (!state) {
+      // Came from login page with no role selected; send back to register
+      return NextResponse.redirect(new URL('/register?error=complete_registration', origin))
+    }
+    // Create profile with the selected role
     await supabase.from('profiles').insert({
       id: user.id,
       email: user.email ?? '',
       full_name: user.user_metadata?.full_name ?? '',
       avatar_url: user.user_metadata?.avatar_url ?? null,
-      role,
+      role: state,
       onboarding_complete: false,
     })
-    return NextResponse.redirect(new URL(`/onboarding/${role}`, origin))
+    return NextResponse.redirect(new URL(`/onboarding/${state}`, origin))
   }
 
-  // Returning user — middleware will handle redirect to correct portal
+  // Returning user — redirect to their portal
   return NextResponse.redirect(new URL(`/${existingProfile.role}/dashboard`, origin))
 }

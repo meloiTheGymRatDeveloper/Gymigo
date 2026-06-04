@@ -2,7 +2,7 @@
 
 export const dynamic = 'force-dynamic'
 
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { useForm } from 'react-hook-form'
@@ -11,7 +11,7 @@ import { z } from 'zod'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import type { SupabaseClient } from '@supabase/supabase-js'
+import { createBrowserClient } from '@/lib/supabase'
 
 const registerSchema = z.object({
   full_name: z.string().min(2, 'Name must be at least 2 characters'),
@@ -25,13 +25,7 @@ type RegisterValues = z.infer<typeof registerSchema>
 export default function RegisterPage() {
   const router = useRouter()
   const [serverError, setServerError] = useState<string | null>(null)
-  const [supabase, setSupabase] = useState<SupabaseClient | null>(null)
-
-  useEffect(() => {
-    import('@/lib/supabase').then(({ createBrowserClient }) => {
-      setSupabase(createBrowserClient())
-    })
-  }, [])
+  const supabase = createBrowserClient()
 
   const {
     register,
@@ -47,7 +41,6 @@ export default function RegisterPage() {
   const selectedRole = watch('role')
 
   async function onSubmit(values: RegisterValues) {
-    if (!supabase) return
     setServerError(null)
 
     const { data, error: signUpError } = await supabase.auth.signUp({
@@ -78,7 +71,6 @@ export default function RegisterPage() {
   }
 
   async function signUpWithFacebook() {
-    if (!supabase) return
     await supabase.auth.signInWithOAuth({
       provider: 'facebook',
       options: {
@@ -144,7 +136,7 @@ export default function RegisterPage() {
 
           {serverError && <p className="text-sm text-red-500">{serverError}</p>}
 
-          <Button type="submit" className="w-full" disabled={isSubmitting || !supabase}>
+          <Button type="submit" className="w-full" disabled={isSubmitting}>
             {isSubmitting ? 'Creating account…' : 'Create account'}
           </Button>
         </form>
@@ -158,7 +150,7 @@ export default function RegisterPage() {
           </div>
         </div>
 
-        <Button variant="outline" className="w-full" onClick={signUpWithFacebook} disabled={!supabase}>
+        <Button variant="outline" className="w-full" onClick={signUpWithFacebook}>
           Continue with Facebook as {selectedRole === 'coach' ? 'Coach' : 'Client'}
         </Button>
 
