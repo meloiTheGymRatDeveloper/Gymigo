@@ -1,6 +1,5 @@
 import Link from 'next/link'
 import { createServerClient } from '@/lib/supabase-server'
-import { cn } from '@/lib/utils'
 
 const CATEGORIES = [
   { value: '', label: 'All Categories' },
