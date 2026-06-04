@@ -54,6 +54,8 @@ export interface Bounty {
   media_urls: string[]
   accepted_response_id: string | null
   expires_at: string | null
+  payment_link_id: string | null
+  payment_reference: string | null
   created_at: string
   updated_at: string
 }
@@ -65,6 +67,7 @@ export interface BountyResponse {
   message: string
   proposed_amount: number
   status: 'pending' | 'accepted' | 'rejected'
+  viewed_at: string | null
   created_at: string
 }
 
