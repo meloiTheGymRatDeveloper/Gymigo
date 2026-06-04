@@ -68,7 +68,7 @@ export async function middleware(request: NextRequest) {
   // Enforce portal boundaries (coach can't visit /client/*, etc.)
   const portals = ['client', 'coach', 'admin'] as const
   for (const portal of portals) {
-    if (pathname.startsWith(`/${portal}`) && role !== portal) {
+    if ((pathname.startsWith(`/${portal}/`) || pathname === `/${portal}`) && role !== portal) {
       const url = request.nextUrl.clone()
       url.pathname = `/${role}/dashboard`
       return NextResponse.redirect(url)
