@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { createServerClient } from '@/lib/supabase'
+import { createServerClient } from '@/lib/supabase-server'
 import { Button } from '@/components/ui/button'
 import { Dumbbell } from 'lucide-react'
 

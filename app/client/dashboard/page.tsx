@@ -1,6 +1,6 @@
-import { createServerClient } from '@/lib/supabase'
+import { createServerClient } from '@/lib/supabase-server'
 
-export default async function CoachDashboardPage() {
+export default async function ClientDashboardPage() {
   const supabase = createServerClient()
   const {
     data: { user },
@@ -16,7 +16,7 @@ export default async function CoachDashboardPage() {
         Welcome back{profile?.full_name ? `, ${profile.full_name}` : ''}!
       </h1>
       <p className="text-muted-foreground">
-        Your coach dashboard — coming in Phase 2.
+        Your client dashboard — coming in Phase 2.
       </p>
     </div>
   )

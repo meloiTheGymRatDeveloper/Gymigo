@@ -1,14 +1,17 @@
 'use client'
 
+export const dynamic = 'force-dynamic'
+
+import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useForm, type Resolver } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
-import { createBrowserClient } from '@/lib/supabase'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
+import type { SupabaseClient } from '@supabase/supabase-js'
 
 const optionalPositiveNumber = z.preprocess(
   (val) => (val === '' || val === undefined ? undefined : val),
@@ -34,7 +37,13 @@ type CoachOnboardingValues = {
 
 export default function CoachOnboardingPage() {
   const router = useRouter()
-  const supabase = createBrowserClient()
+  const [supabase, setSupabase] = useState<SupabaseClient | null>(null)
+
+  useEffect(() => {
+    import('@/lib/supabase').then(({ createBrowserClient }) => {
+      setSupabase(createBrowserClient())
+    })
+  }, [])
 
   const {
     register,
@@ -45,6 +54,7 @@ export default function CoachOnboardingPage() {
   })
 
   async function onSubmit(values: CoachOnboardingValues) {
+    if (!supabase) return
     const {
       data: { user },
     } = await supabase.auth.getUser()
@@ -128,7 +138,7 @@ export default function CoachOnboardingPage() {
             </div>
           </div>
 
-          <Button type="submit" className="w-full" disabled={isSubmitting}>
+          <Button type="submit" className="w-full" disabled={isSubmitting || !supabase}>
             {isSubmitting ? 'Saving…' : 'Complete Setup'}
           </Button>
         </form>
