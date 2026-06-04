@@ -32,14 +32,14 @@ export async function createBounty(data: {
     .from('bounties')
     .insert({
       client_id: user.id,
-      title: data.title,
-      description: data.description,
-      category: data.category,
-      budget: data.budget,
+      title: validated.data.title,
+      description: validated.data.description,
+      category: validated.data.category,
+      budget: validated.data.budget,
       status: 'open',
-      media_urls: data.media_urls,
+      media_urls: data.media_urls,       // media_urls is not in the schema, keep as data.*
       accepted_response_id: null,
-      expires_at: data.expires_at,
+      expires_at: validated.data.expires_at ?? data.expires_at,  // schema has expires_at as optional string
       payment_link_id: null,
       payment_reference: null,
     })

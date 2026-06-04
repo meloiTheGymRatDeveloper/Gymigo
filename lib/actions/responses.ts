@@ -13,6 +13,13 @@ export async function submitResponse(data: {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return { error: 'Not authenticated' }
 
+  const { data: profile } = await supabase
+    .from('profiles')
+    .select('role')
+    .eq('id', user.id)
+    .single()
+  if (!profile || profile.role !== 'coach') return { error: 'Only coaches can respond to bounties' }
+
   const { data: bounty } = await supabase
     .from('bounties')
     .select('status')

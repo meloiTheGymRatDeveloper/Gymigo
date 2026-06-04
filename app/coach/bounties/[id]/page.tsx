@@ -44,6 +44,9 @@ export default async function CoachBountyDetailPage({
     .eq('coach_id', user.id)
     .maybeSingle()
 
+  // Allow viewing only if bounty is open, or if coach has a response on it
+  if (bounty.status !== 'open' && !myResponse) return notFound()
+
   const canRespond = bounty.status === 'open' && !myResponse
 
   return (

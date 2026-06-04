@@ -13,7 +13,7 @@ export async function acceptAndPay(
 
   const { data: bounty } = await supabase
     .from('bounties')
-    .select('client_id, status, title, budget')
+    .select('client_id, status, title')
     .eq('id', bountyId)
     .single()
   if (!bounty || bounty.client_id !== user.id) {
@@ -30,6 +30,18 @@ export async function acceptAndPay(
     .eq('bounty_id', bountyId)
     .single()
   if (!response) return { error: 'Response not found', checkoutUrl: null }
+
+  // Atomically claim the bounty before calling PayMongo — prevents double-charge
+  const { data: claimedRows } = await supabase
+    .from('bounties')
+    .update({ status: 'in_progress', accepted_response_id: responseId })
+    .eq('id', bountyId)
+    .eq('status', 'open')
+    .select('id')
+
+  if (!claimedRows || claimedRows.length === 0) {
+    return { error: 'Bounty is already being processed', checkoutUrl: null }
+  }
 
   const secretKey = process.env.PAYMONGO_SECRET_KEY!
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL!
@@ -57,6 +69,11 @@ export async function acceptAndPay(
   })
 
   if (!paymongoRes.ok) {
+    // Revert bounty to open if PayMongo fails
+    await supabase
+      .from('bounties')
+      .update({ status: 'open', accepted_response_id: null })
+      .eq('id', bountyId)
     const err = await paymongoRes.json().catch(() => null)
     return {
       error: err?.errors?.[0]?.detail ?? 'Payment provider error. Try again.',
@@ -68,15 +85,10 @@ export async function acceptAndPay(
   const linkId: string = paymongoData.data.id
   const checkoutUrl: string = paymongoData.data.attributes.checkout_url
 
-  const { error: updateBountyError } = await supabase
+  await supabase
     .from('bounties')
-    .update({
-      status: 'in_progress',
-      accepted_response_id: responseId,
-      payment_link_id: linkId,
-    })
+    .update({ payment_link_id: linkId })
     .eq('id', bountyId)
-  if (updateBountyError) return { error: updateBountyError.message, checkoutUrl: null }
 
   await supabase
     .from('bounty_responses')
