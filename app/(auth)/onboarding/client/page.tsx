@@ -55,7 +55,10 @@ export default function ClientOnboardingPage() {
 
   async function onSubmit(values: ClientOnboardingValues) {
     const { data: { user } } = await supabase.auth.getUser()
-    if (!user) return
+    if (!user) {
+      setServerError('Session expired. Please sign in again.')
+      return
+    }
 
     const { error: insertError } = await supabase.from('client_profiles').insert({
       id: user.id,

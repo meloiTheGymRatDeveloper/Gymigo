@@ -50,7 +50,10 @@ export default function CoachOnboardingPage() {
 
   async function onSubmit(values: CoachOnboardingValues) {
     const { data: { user } } = await supabase.auth.getUser()
-    if (!user) return
+    if (!user) {
+      setServerError('Session expired. Please sign in again.')
+      return
+    }
 
     const { error: insertError } = await supabase.from('coach_profiles').insert({
       id: user.id,
